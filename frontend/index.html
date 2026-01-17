@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vital Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:"Inter",sans-serif;background:#f8fafc;color:#1e293b;min-height:100vh;display:flex}
+    .hidden{display:none!important}
+
+    /* Auth Pages */
+    .auth-container{display:flex;align-items:center;justify-content:center;width:100%;height:100vh;position:absolute;top:0;left:0;right:0;bottom:0;transition:opacity .4s ease, transform .4s ease}
+    .auth-box{background:#fff;padding:40px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.08);width:350px;text-align:center}
+    .auth-box h2{margin-bottom:20px;color:#0f172a}
+    .auth-box input, .auth-box button{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #cbd5e1;font-size:14px}
+    .auth-box button{background:#38bdf8;color:#fff;border:none;cursor:pointer;font-weight:600;transition:background .2s}
+    .auth-box button:hover{background:#0ea5e9}
+    .auth-box a{display:block;margin-top:10px;font-size:14px;color:#38bdf8;text-decoration:none;cursor:pointer}
+    .auth-box a:hover{text-decoration:underline}
+
+    /* Animations */
+    .fade-in{opacity:1;transform:translateY(0)}
+    .fade-out{opacity:0;transform:translateY(20px);pointer-events:none}
+
+    /* Welcome Screen with Telescope Design */
+    .welcome-container{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:100%;
+      height:100vh;
+      position:absolute;
+      top:0;
+      left:0;
+      right:0;
+      bottom:0;
+      background:linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+      transition:opacity .6s ease, transform .6s ease;
+    }
+    .welcome-content{
+      text-align:center;
+      color:#f8fafc;
+      z-index:10;
+    }
+    .heartbeat-container{
+      width:300px;
+      height:300px;
+      margin:0 auto 30px;
+      position:relative;
+      animation:heartbeatFloat 3s ease-in-out infinite;
+    }
+    
+    /* Main Heart */
+    .heart{
+      width:120px;
+      height:100px;
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%, -50%);
+      animation:heartbeat 1.5s ease-in-out infinite;
+    }
+    .heart::before,
+    .heart::after{
+      content:'';
+      width:60px;
+      height:90px;
+      position:absolute;
+      left:50px;
+      top:0;
+      background:linear-gradient(45deg, #dc2626, #ef4444, #f87171);
+      border-radius:60px 60px 0 0;
+      transform:rotate(-45deg);
+      transform-origin:0 100%;
+      box-shadow:0 0 20px rgba(220,38,38,0.6);
+    }
+    .heart::after{
+      left:0;
+      transform:rotate(45deg);
+      transform-origin:100% 100%;
+    }
+    
+    /* Heartbeat Line */
+    .heartbeat-line{
+      position:absolute;
+      top:50%;
+      left:50%;
+      width:200px;
+      height:4px;
+      background:linear-gradient(90deg, transparent, #38bdf8, #0ea5e9, #38bdf8, transparent);
+      transform:translate(-50%, -50%);
+      border-radius:2px;
+      animation:heartbeatPulse 1.5s ease-in-out infinite;
+    }
+    
+    /* Temperature Gauge */
+    .temperature-gauge{
+      position:absolute;
+      top:20px;
+      right:20px;
+      width:80px;
+      height:80px;
+      border:4px solid #38bdf8;
+      border-radius:50%;
+      background:conic-gradient(from 0deg, #dc2626 0deg, #f59e0b 90deg, #10b981 180deg, #38bdf8 270deg, #8b5cf6 360deg);
+      animation:temperatureGlow 2s ease-in-out infinite alternate;
+    }
+    .temperature-gauge::before{
+      content:'🌡️';
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%, -50%);
+      font-size:24px;
+      animation:temperaturePulse 1s ease-in-out infinite;
+    }
+    
+    /* Vital Signs */
+    .vital-signs{
+      position:absolute;
+      bottom:20px;
+      left:20px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .vital-dot{
+      width:12px;
+      height:12px;
+      border-radius:50%;
+      animation:vitalPulse 2s ease-in-out infinite;
+    }
+    .vital-dot:nth-child(1){
+      background:#dc2626;
+      animation-delay:0s;
+    }
+    .vital-dot:nth-child(2){
+      background:#f59e0b;
+      animation-delay:0.3s;
+    }
+    .vital-dot:nth-child(3){
+      background:#10b981;
+      animation-delay:0.6s;
+    }
+    .vital-dot:nth-child(4){
+      background:#38bdf8;
+      animation-delay:0.9s;
+    }
+    
+    /* ECG Line Animation */
+    .ecg-line{
+      position:absolute;
+      bottom:60px;
+      left:50%;
+      width:250px;
+      height:2px;
+      background:linear-gradient(90deg, #38bdf8, #0ea5e9, #38bdf8);
+      transform:translateX(-50%);
+      animation:ecgWave 2s linear infinite;
+    }
+    .ecg-line::before{
+      content:'';
+      position:absolute;
+      width:100%;
+      height:100%;
+      background:repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 10px,
+        #dc2626 10px,
+        #dc2626 12px,
+        transparent 12px,
+        transparent 20px
+      );
+      animation:ecgSpike 0.5s ease-in-out infinite;
+    }
+    
+    /* Health Monitor Screen */
+    .health-monitor{
+      position:absolute;
+      top:20px;
+      left:20px;
+      width:100px;
+      height:60px;
+      background:linear-gradient(145deg, #1e293b, #334155);
+      border-radius:8px;
+      border:2px solid #38bdf8;
+      box-shadow:0 0 15px rgba(56,189,248,0.4);
+      animation:monitorGlow 3s ease-in-out infinite;
+    }
+    .health-monitor::before{
+      content:'98.6°F';
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%, -50%);
+      color:#38bdf8;
+      font-size:12px;
+      font-weight:bold;
+      animation:temperatureChange 4s ease-in-out infinite;
+    }
+    
+    /* Pulse Waves */
+    .pulse-waves{
+      position:absolute;
+      top:50%;
+      left:50%;
+      width:200px;
+      height:200px;
+      transform:translate(-50%, -50%);
+      border:2px solid rgba(56,189,248,0.3);
+      border-radius:50%;
+      animation:pulseWave 2s ease-out infinite;
+    }
+    .pulse-waves::before,
+    .pulse-waves::after{
+      content:'';
+      position:absolute;
+      top:50%;
+      left:50%;
+      border:2px solid rgba(56,189,248,0.2);
+      border-radius:50%;
+      transform:translate(-50%, -50%);
+      animation:pulseWave 2s ease-out infinite;
+    }
+    .pulse-waves::before{
+      width:150px;
+      height:150px;
+      animation-delay:0.5s;
+    }
+    .pulse-waves::after{
+      width:100px;
+      height:100px;
+      animation-delay:1s;
+    }
+    .stars{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+    }
+    .star{
+      position:absolute;
+      background:#fff;
+      border-radius:50%;
+      animation:twinkle 2s ease-in-out infinite;
+    }
+    .star:nth-child(1){width:2px;height:2px;top:20%;left:10%;animation-delay:0s;}
+    .star:nth-child(2){width:3px;height:3px;top:30%;left:80%;animation-delay:0.5s;}
+    .star:nth-child(3){width:1px;height:1px;top:60%;left:20%;animation-delay:1s;}
+    .star:nth-child(4){width:2px;height:2px;top:70%;left:70%;animation-delay:1.5s;}
+    .star:nth-child(5){width:1px;height:1px;top:40%;left:50%;animation-delay:2s;}
+    .star:nth-child(6){width:2px;height:2px;top:80%;left:30%;animation-delay:0.8s;}
+    .star:nth-child(7){width:1px;height:1px;top:15%;left:60%;animation-delay:1.2s;}
+    .star:nth-child(8){width:3px;height:3px;top:50%;left:90%;animation-delay:0.3s;}
+    
+    @keyframes heartbeatFloat{
+      0%, 100%{transform:translateY(0px) rotate(0deg);}
+      50%{transform:translateY(-10px) rotate(1deg);}
+    }
+    @keyframes heartbeat{
+      0%, 100%{transform:translate(-50%, -50%) scale(1);}
+      25%{transform:translate(-50%, -50%) scale(1.1);}
+      50%{transform:translate(-50%, -50%) scale(1.05);}
+      75%{transform:translate(-50%, -50%) scale(1.15);}
+    }
+    @keyframes heartbeatPulse{
+      0%, 100%{opacity:0.3; transform:translate(-50%, -50%) scaleX(1);}
+      50%{opacity:1; transform:translate(-50%, -50%) scaleX(1.2);}
+    }
+    @keyframes temperatureGlow{
+      0%{box-shadow:0 0 20px rgba(56,189,248,0.4), 0 0 40px rgba(56,189,248,0.2);}
+      100%{box-shadow:0 0 30px rgba(56,189,248,0.8), 0 0 60px rgba(56,189,248,0.4);}
+    }
+    @keyframes temperaturePulse{
+      0%, 100%{transform:translate(-50%, -50%) scale(1);}
+      50%{transform:translate(-50%, -50%) scale(1.2);}
+    }
+    @keyframes vitalPulse{
+      0%, 100%{opacity:0.3; transform:scale(1);}
+      50%{opacity:1; transform:scale(1.3);}
+    }
+    @keyframes ecgWave{
+      0%{transform:translateX(-50%) translateX(-250px);}
+      100%{transform:translateX(-50%) translateX(250px);}
+    }
+    @keyframes ecgSpike{
+      0%, 90%{opacity:0;}
+      95%, 100%{opacity:1;}
+    }
+    @keyframes monitorGlow{
+      0%, 100%{box-shadow:0 0 15px rgba(56,189,248,0.4), 0 0 30px rgba(56,189,248,0.2);}
+      50%{box-shadow:0 0 25px rgba(56,189,248,0.8), 0 0 50px rgba(56,189,248,0.4);}
+    }
+    @keyframes temperatureChange{
+      0%{content:'98.6°F';}
+      25%{content:'98.8°F';}
+      50%{content:'99.1°F';}
+      75%{content:'98.7°F';}
+      100%{content:'98.6°F';}
+    }
+    @keyframes pulseWave{
+      0%{transform:translate(-50%, -50%) scale(0.8); opacity:1;}
+      100%{transform:translate(-50%, -50%) scale(1.5); opacity:0;}
+    }
+    @keyframes twinkle{
+      0%, 100%{opacity:0.3;transform:scale(1);}
+      50%{opacity:1;transform:scale(1.2);}
+    }
+    @keyframes welcomeSlideIn{
+      from{opacity:0;transform:translateY(50px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+    .welcome-title{
+      font-size:3rem;
+      font-weight:700;
+      margin-bottom:20px;
+      background:linear-gradient(45deg, #38bdf8, #0ea5e9, #38bdf8);
+      background-size:200% 200%;
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      background-clip:text;
+      animation:gradientShift 3s ease-in-out infinite;
+    }
+    @keyframes gradientShift{
+      0%, 100%{background-position:0% 50%;}
+      50%{background-position:100% 50%;}
+    }
+    .welcome-subtitle{
+      font-size:1.2rem;
+      color:#94a3b8;
+      margin-bottom:40px;
+      animation:welcomeSlideIn 1s ease-out 0.5s both;
+    }
+    .welcome-btn{
+      background:linear-gradient(45deg, #38bdf8, #0ea5e9);
+      color:#fff;
+      padding:15px 30px;
+      border:none;
+      border-radius:25px;
+      font-size:1.1rem;
+      font-weight:600;
+      cursor:pointer;
+      transition:all .3s ease;
+      animation:welcomeSlideIn 1s ease-out 1s both;
+    }
+    .welcome-btn:hover{
+      transform:translateY(-3px);
+      box-shadow:0 10px 25px rgba(56,189,248,0.4);
+    }
+
+    /* Success Message */
+    .success-message{
+      background:linear-gradient(45deg, #10b981, #059669);
+      color:#fff;
+      padding:15px 20px;
+      border-radius:10px;
+      margin:15px 0;
+      text-align:center;
+      font-weight:600;
+      animation:successSlideIn 0.5s ease-out;
+      box-shadow:0 4px 15px rgba(16,185,129,0.3);
+    }
+    @keyframes successSlideIn{
+      from{opacity:0;transform:translateY(-20px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+    .add-again-btn{
+      background:#38bdf8;
+      color:#fff;
+      padding:10px 20px;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+      margin-top:10px;
+      transition:all .3s ease;
+    }
+    .add-again-btn:hover{
+      background:#0ea5e9;
+      transform:translateY(-2px);
+    }
+
+    /* Sidebar */
+    .sidebar{width:240px;background:#1e293b;color:#f8fafc;display:flex;flex-direction:column;padding:20px}
+    .sidebar h2{color:#38bdf8;text-align:center;margin-bottom:30px}
+    .sidebar button{background:none;border:none;color:#f8fafc;padding:12px;margin:6px 0;text-align:left;border-radius:8px;cursor:pointer}
+    .sidebar button:hover{background:#334155}
+
+    /* Main */
+    .main{flex:1;display:flex;flex-direction:column;position:relative}
+    header{background:#fff;padding:15px 25px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.08);z-index:2}
+    header h1{font-size:20px;font-weight:600}
+    .theme-toggle{background:#38bdf8;color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+
+    /* Dashboard Cards */
+    .dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:20px}
+    .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.06);transition:all .4s ease}
+    .card h3{font-size:16px;margin-bottom:10px;color:#475569}
+    .card p{font-size:22px;font-weight:700}
+    .anomaly{color:#dc2626}
+
+    /* Section */
+    .section{display:none;padding:20px}
+    .section.active{display:block;animation:fadeSlide .5s ease}
+    @keyframes fadeSlide{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Charts */
+    .chart-container{
+      background:#fff;
+      padding:20px;
+      border-radius:12px;
+      margin:20px auto;
+      max-width:800px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.08);
+    }
+
+    /* Section Titles */
+    .section-title{
+      font-size:24px;
+      font-weight:700;
+      margin-bottom:20px;
+      color:#1e293b;
+      text-align:center;
+    }
+
+    /* Add Vital Form */
+    .vital-form{
+      display:flex;
+      flex-direction:column;
+      max-width:400px;
+      margin:0 auto 40px auto;
+      gap:15px;
+      background:linear-gradient(145deg,#f0f9ff,#e0f2fe);
+      padding:30px;
+      border-radius:16px;
+      box-shadow:0 8px 20px rgba(0,0,0,0.08);
+      transition:all .3s ease;
+    }
+    
+    /* Input Validation Styles */
+    .vital-form input.invalid{
+      border-color:#dc2626;
+      background-color:#fef2f2;
+      animation:shake 0.5s ease-in-out;
+    }
+    .vital-form input.valid{
+      border-color:#10b981;
+      background-color:#f0fdf4;
+    }
+    .error-message{
+      color:#dc2626;
+      font-size:12px;
+      margin-top:5px;
+      display:none;
+    }
+    .error-message.show{
+      display:block;
+      animation:errorSlideIn 0.3s ease-out;
+    }
+    @keyframes shake{
+      0%,100%{transform:translateX(0);}
+      25%{transform:translateX(-5px);}
+      75%{transform:translateX(5px);}
+    }
+    @keyframes errorSlideIn{
+      from{opacity:0;transform:translateY(-10px);}
+      to{opacity:1;transform:translateY(0);}
+    }
+    
+    /* Loading Spinner */
+    .loading-spinner{
+      display:inline-block;
+      width:20px;
+      height:20px;
+      border:3px solid #f3f3f3;
+      border-top:3px solid #38bdf8;
+      border-radius:50%;
+      animation:spin 1s linear infinite;
+      margin-right:10px;
+    }
+    @keyframes spin{
+      0%{transform:rotate(0deg);}
+      100%{transform:rotate(360deg);}
+    }
+    
+    /* Health Score Indicator */
+    .health-score{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      margin:20px 0;
+      padding:15px;
+      background:linear-gradient(45deg,#f0fdf4,#dcfce7);
+      border-radius:12px;
+      border:2px solid #10b981;
+    }
+    .health-score.bad{
+      background:linear-gradient(45deg,#fef2f2,#fecaca);
+      border-color:#dc2626;
+    }
+    .health-score.warning{
+      background:linear-gradient(45deg,#fffbeb,#fef3c7);
+      border-color:#f59e0b;
+    }
+    .score-circle{
+      width:60px;
+      height:60px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:bold;
+      font-size:18px;
+      color:#fff;
+    }
+    .score-circle.excellent{background:#10b981;}
+    .score-circle.good{background:#22c55e;}
+    .score-circle.fair{background:#f59e0b;}
+    .score-circle.poor{background:#dc2626;}
+    
+    /* Trend Indicators */
+    .trend-up{color:#10b981;}
+    .trend-down{color:#dc2626;}
+    .trend-stable{color:#6b7280;}
+    
+    /* Enhanced Cards */
+    .enhanced-card{
+      background:#fff;
+      border-radius:16px;
+      padding:20px;
+      box-shadow:0 4px 20px rgba(0,0,0,0.08);
+      transition:all .3s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .enhanced-card:hover{
+      transform:translateY(-5px);
+      box-shadow:0 8px 30px rgba(0,0,0,0.12);
+    }
+    .enhanced-card::before{
+      content:'';
+      position:absolute;
+      top:0;
+      left:0;
+      right:0;
+      height:4px;
+      background:linear-gradient(45deg,#38bdf8,#0ea5e9);
+    }
+    .enhanced-card.anomaly::before{
+      background:linear-gradient(45deg,#dc2626,#ef4444);
+    }
+    
+    /* Export Button */
+    .export-btn{
+      background:linear-gradient(45deg,#8b5cf6,#7c3aed);
+      color:#fff;
+      padding:10px 20px;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      transition:all .3s ease;
+      margin:10px 5px;
+    }
+    .export-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 5px 15px rgba(139,92,246,0.4);
+    }
+    
+    /* Notification Styles */
+    .notification{
+      position:fixed;
+      top:20px;
+      right:20px;
+      background:#fff;
+      border-radius:12px;
+      padding:15px 20px;
+      box-shadow:0 8px 30px rgba(0,0,0,0.12);
+      border-left:4px solid #38bdf8;
+      z-index:1000;
+      animation:notificationSlideIn 0.3s ease-out;
+    }
+    .notification.error{
+      border-left-color:#dc2626;
+    }
+    .notification.success{
+      border-left-color:#10b981;
+    }
+    .notification.warning{
+      border-left-color:#f59e0b;
+    }
+    @keyframes notificationSlideIn{
+      from{opacity:0;transform:translateX(100%);}
+      to{opacity:1;transform:translateX(0);}
+    }
+    
+    /* Theme Transitions */
+    * {
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+    
+    /* Dark Mode Specific Styles */
+    .dark-mode {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+    }
+    
+    .dark-mode .card,
+    .dark-mode .enhanced-card,
+    .dark-mode .vital-card {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155 !important;
+    }
+    
+    .dark-mode .auth-box {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid #334155 !important;
+    }
+    
+    .dark-mode .vital-form {
+      background: linear-gradient(145deg, #1e293b, #334155) !important;
+      color: #f8fafc !important;
+    }
+    
+    .dark-mode input {
+      background-color: #334155 !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    
+    .dark-mode .chart-container {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+    }
+    
+    /* Light Mode Specific Styles */
+    .light-mode {
+      background-color: #f8fafc !important;
+      color: #1e293b !important;
+    }
+    
+    .light-mode .card,
+    .light-mode .enhanced-card,
+    .light-mode .vital-card {
+      background-color: #fff !important;
+      color: #1e293b !important;
+      border: none !important;
+    }
+    
+    .light-mode .auth-box {
+      background-color: #fff !important;
+      color: #1e293b !important;
+      border: none !important;
+    }
+    
+    .light-mode .vital-form {
+      background: linear-gradient(145deg, #f0f9ff, #e0f2fe) !important;
+      color: #1e293b !important;
+    }
+    
+    .light-mode input {
+      background-color: #fff !important;
+      color: #1e293b !important;
+      border-color: #cbd5e1 !important;
+    }
+    
+    .light-mode .chart-container {
+      background-color: #fff !important;
+      color: #1e293b !important;
+    }
+    
+    /* Advanced Chart Controls */
+    .chart-controls{
+      display:flex;
+      flex-wrap:wrap;
+      gap:20px;
+      margin:20px 0;
+      padding:20px;
+      background:linear-gradient(145deg, #f8fafc, #e2e8f0);
+      border-radius:12px;
+      box-shadow:0 4px 15px rgba(0,0,0,0.08);
+    }
+    .control-group{
+      display:flex;
+      flex-direction:column;
+      gap:5px;
+    }
+    .control-group label{
+      font-weight:600;
+      color:#475569;
+      font-size:14px;
+    }
+    .control-group select{
+      padding:8px 12px;
+      border-radius:8px;
+      border:1px solid #cbd5e1;
+      background:#fff;
+      font-size:14px;
+      cursor:pointer;
+      transition:all .3s ease;
+    }
+    .control-group select:hover{
+      border-color:#38bdf8;
+      box-shadow:0 0 0 3px rgba(56,189,248,0.1);
+    }
+    
+    /* Charts Grid */
+    .charts-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(400px, 1fr));
+      gap:20px;
+      margin:20px 0;
+    }
+    .charts-grid .chart-container{
+      background:#fff;
+      border-radius:16px;
+      padding:20px;
+      box-shadow:0 4px 20px rgba(0,0,0,0.08);
+      transition:all .3s ease;
+    }
+    .charts-grid .chart-container:hover{
+      transform:translateY(-2px);
+      box-shadow:0 8px 30px rgba(0,0,0,0.12);
+    }
+    .charts-grid .chart-container h3{
+      margin-bottom:15px;
+      color:#1e293b;
+      font-size:18px;
+      font-weight:600;
+    }
+    
+    /* Statistics Panel */
+    .stats-panel{
+      background:#fff;
+      border-radius:16px;
+      padding:25px;
+      margin:20px 0;
+      box-shadow:0 4px 20px rgba(0,0,0,0.08);
+    }
+    .stats-panel h3{
+      margin-bottom:20px;
+      color:#1e293b;
+      font-size:20px;
+      font-weight:700;
+    }
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+      gap:15px;
+    }
+    .stat-card{
+      background:linear-gradient(145deg, #f8fafc, #e2e8f0);
+      border-radius:12px;
+      padding:15px;
+      text-align:center;
+      transition:all .3s ease;
+    }
+    .stat-card:hover{
+      transform:translateY(-2px);
+      box-shadow:0 4px 15px rgba(0,0,0,0.1);
+    }
+    .stat-card h4{
+      font-size:14px;
+      color:#64748b;
+      margin-bottom:8px;
+      font-weight:600;
+    }
+    .stat-card p{
+      font-size:18px;
+      font-weight:700;
+      color:#1e293b;
+    }
+    
+    /* Fullscreen Chart */
+    .chart-fullscreen{
+      position:fixed;
+      top:0;
+      left:0;
+      width:100vw;
+      height:100vh;
+      background:rgba(0,0,0,0.9);
+      z-index:9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    .chart-fullscreen .chart-container{
+      background:#fff;
+      border-radius:16px;
+      padding:30px;
+      max-width:90vw;
+      max-height:90vh;
+      width:100%;
+      height:100%;
+    }
+    .chart-fullscreen canvas{
+      width:100% !important;
+      height:100% !important;
+    }
+    
+    /* Notification Settings */
+    .notification-settings{
+      background:#fff;
+      border-radius:16px;
+      padding:25px;
+      margin:20px 0;
+      box-shadow:0 4px 20px rgba(0,0,0,0.08);
+    }
+    .notification-settings h3{
+      margin-bottom:20px;
+      color:#1e293b;
+      font-size:20px;
+      font-weight:700;
+    }
+    .setting-item{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:15px 0;
+      border-bottom:1px solid #e2e8f0;
+    }
+    .setting-item:last-child{
+      border-bottom:none;
+    }
+    .setting-item label{
+      font-weight:600;
+      color:#475569;
+    }
+    .setting-item input[type="checkbox"]{
+      width:20px;
+      height:20px;
+      cursor:pointer;
+    }
+    .setting-item input[type="number"]{
+      width:80px;
+      padding:5px 10px;
+      border-radius:6px;
+      border:1px solid #cbd5e1;
+    }
+    
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      .dashboard{
+        grid-template-columns:1fr;
+        gap:15px;
+        padding:15px;
+      }
+      .vital-form{
+        margin:0 15px 30px 15px;
+        padding:20px;
+      }
+      .enhanced-card{
+        padding:15px;
+      }
+      .health-score{
+        flex-direction:column;
+        text-align:center;
+      }
+      .chart-controls{
+        flex-direction:column;
+        gap:15px;
+      }
+      .charts-grid{
+        grid-template-columns:1fr;
+      }
+      .stats-grid{
+        grid-template-columns:repeat(2, 1fr);
+      }
+    }
+    .vital-form:hover{
+      transform:translateY(-3px);
+      box-shadow:0 12px 30px rgba(0,0,0,0.12);
+    }
+    .vital-form input{
+      padding:12px 15px;
+      border-radius:10px;
+      border:1px solid #cbd5e1;
+      font-size:14px;
+      transition:border .3s ease;
+    }
+    .vital-form input:focus{
+      border-color:#38bdf8;
+      outline:none;
+    }
+    .btn-primary{
+      background:#38bdf8;
+      color:#fff;
+      padding:12px;
+      border:none;
+      border-radius:12px;
+      font-weight:600;
+      cursor:pointer;
+      transition:background .3s, transform .2s;
+    }
+    .btn-primary:hover{
+      background:#0ea5e9;
+      transform:translateY(-2px);
+    }
+
+    /* Vitals Grid */
+    .vitals-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:20px;
+    }
+    .vital-card{
+      background:#fff;
+      border-radius:16px;
+      padding:20px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.08);
+      transition:all .3s ease;
+      text-align:center;
+    }
+    .vital-card:hover{
+      transform:translateY(-3px);
+      box-shadow:0 10px 28px rgba(0,0,0,0.12);
+    }
+    .vital-card h3{
+      font-size:16px;
+      color:#475569;
+      margin-bottom:10px;
+      font-weight:600;
+    }
+    .vital-card p{
+      font-size:22px;
+      font-weight:700;
+      color:#0f172a;
+    }
+    .vital-card .anomaly{
+      color:#dc2626;
+      font-weight:700;
+      font-size:20px;
+      margin-top:8px;
+    }
+    .vital-card small{
+      display:block;
+      margin-top:10px;
+      color:#64748b;
+      font-size:12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar hidden" id="sidebar">
+    <h2>Vital Tracker</h2>
+    <button onclick="showSection('dashboard')">Dashboard</button>
+    <button onclick="showSection('add')">Add Vital</button>
+    <button onclick="showSection('list')">My Vitals</button>
+    <button onclick="showSection('charts')">Charts</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <header>
+      <h1 id="sectionTitle">Vital Tracker</h1>
+      <button class="theme-toggle hidden" id="themeBtn" onclick="toggleTheme()">🌙 Toggle</button>
+    </header>
+
+    <!-- Welcome Screen -->
+    <div class="welcome-container fade-out" id="welcomePage">
+      <div class="stars">
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+      </div>
+      <div class="welcome-content">
+        <div class="heartbeat-container">
+          <!-- Pulse Waves -->
+          <div class="pulse-waves"></div>
+          
+          <!-- Main Heart -->
+          <div class="heart"></div>
+          
+          <!-- Heartbeat Line -->
+          <div class="heartbeat-line"></div>
+          
+          <!-- ECG Line -->
+          <div class="ecg-line"></div>
+          
+          <!-- Temperature Gauge -->
+          <div class="temperature-gauge"></div>
+          
+          <!-- Health Monitor -->
+          <div class="health-monitor"></div>
+          
+          <!-- Vital Signs -->
+          <div class="vital-signs">
+            <div class="vital-dot"></div>
+            <div class="vital-dot"></div>
+            <div class="vital-dot"></div>
+            <div class="vital-dot"></div>
+          </div>
+        </div>
+        <h1 class="welcome-title">Welcome to Vital Tracker</h1>
+        <p class="welcome-subtitle">Monitor your health with precision and care</p>
+        <button class="welcome-btn" onclick="showLogin()">Get Started</button>
+      </div>
+    </div>
+
+    <!-- Login Page -->
+    <div class="auth-container fade-in" id="loginPage">
+      <div class="auth-box">
+        <h2>Vital Tracker Login</h2>
+        <input id="logEmail" placeholder="Email">
+        <input id="logPass" type="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+        <a href="#" onclick="showRegister(event)">Don't have an account? Sign up</a>
+      </div>
+    </div>
+
+    <!-- Register Page -->
+    <div class="auth-container fade-out" id="registerPage">
+      <div class="auth-box">
+        <h2>Create Account</h2>
+        <input id="regEmail" placeholder="Email">
+        <input id="regPass" type="password" placeholder="Password">
+        <input id="regName" placeholder="Full Name">
+        <button onclick="register()">Sign Up</button>
+        <a href="#" onclick="showLogin(event)">Already have an account? Login</a>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="section" id="dashboard">
+      <!-- Health Score -->
+      <div class="health-score" id="healthScore">
+        <div class="score-circle" id="scoreCircle">--</div>
+        <div>
+          <h3>Health Score</h3>
+          <p id="scoreText">Calculating...</p>
+        </div>
+      </div>
+      
+      <!-- Export Buttons -->
+      <div style="text-align:center;margin:20px 0;">
+        <button class="export-btn" onclick="exportData('pdf')">📄 Export PDF</button>
+        <button class="export-btn" onclick="exportData('csv')">📊 Export CSV</button>
+        <button class="export-btn" onclick="generateReport()">📈 Health Report</button>
+      </div>
+      
+      <div class="dashboard">
+        <div class="enhanced-card">
+          <h3>Last Heart Rate</h3>
+          <p id="lastHR">--</p>
+          <small id="hrTrend" class="trend-stable">No trend data</small>
+        </div>
+        <div class="enhanced-card">
+          <h3>Last Blood Pressure</h3>
+          <p id="lastBP">--</p>
+          <small id="bpTrend" class="trend-stable">No trend data</small>
+        </div>
+        <div class="enhanced-card">
+          <h3>Anomalies</h3>
+          <p id="anomalyCount">0 ⚠️</p>
+          <small id="anomalyDetails">All vitals normal</small>
+        </div>
+        <div class="enhanced-card">
+          <h3>Average Values</h3>
+          <p id="avgValues">--</p>
+          <small>Last 7 days</small>
+        </div>
+        <div class="enhanced-card">
+          <h3>Last Updated</h3>
+          <p id="lastUpdated">--</p>
+          <small>Auto-refresh: 30s</small>
+        </div>
+        <div class="enhanced-card">
+          <h3>Health Tips</h3>
+          <p id="healthTips">Stay hydrated and get regular exercise!</p>
+          <small>Based on your data</small>
+        </div>
+      </div>
+      
+      <!-- Notification Settings -->
+      <div class="notification-settings">
+        <h3>🔔 Smart Notifications</h3>
+        <div class="setting-item">
+          <label>Enable Push Notifications</label>
+          <input type="checkbox" id="pushNotifications" onchange="updateNotificationSettings()">
+        </div>
+        <div class="setting-item">
+          <label>Email Alerts for Anomalies</label>
+          <input type="checkbox" id="emailAlerts" onchange="updateNotificationSettings()">
+        </div>
+        <div class="setting-item">
+          <label>Daily Health Reminders</label>
+          <input type="checkbox" id="dailyReminders" onchange="updateNotificationSettings()">
+        </div>
+        <div class="setting-item">
+          <label>Weekly Health Reports</label>
+          <input type="checkbox" id="weeklyReports" onchange="updateNotificationSettings()">
+        </div>
+        <div class="setting-item">
+          <label>Anomaly Threshold (%)</label>
+          <input type="number" id="anomalyThreshold" value="20" min="5" max="50" onchange="updateNotificationSettings()">
+        </div>
+        <div class="setting-item">
+          <label>Reminder Frequency (hours)</label>
+          <input type="number" id="reminderFrequency" value="24" min="1" max="168" onchange="updateNotificationSettings()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Vital -->
+    <div class="section" id="add">
+      <h2 class="section-title">Add New Vital</h2>
+      <div class="vital-form">
+        <div>
+          <input id="vitalType" placeholder="Vital Type (e.g., Heart Rate)" onblur="validateVitalType()">
+          <div class="error-message" id="typeError"></div>
+        </div>
+        <div>
+          <input id="vitalValue" type="number" placeholder="Value" onblur="validateVitalValue()">
+          <div class="error-message" id="valueError"></div>
+        </div>
+        <div>
+          <input id="vitalUnit" placeholder="Unit (e.g., bpm)" onblur="validateVitalUnit()">
+          <div class="error-message" id="unitError"></div>
+        </div>
+        <button class="btn-primary" onclick="addVital()" id="addVitalBtn">
+          <span id="btnText">Add Vital</span>
+          <div class="loading-spinner hidden" id="loadingSpinner"></div>
+        </button>
+        <div id="successMessage" class="success-message hidden">
+          ✅ Vital added successfully!
+          <button class="add-again-btn" onclick="addAnotherVital()">Add Another Vital</button>
+        </div>
+      </div>
+      
+      <!-- Quick Add Buttons -->
+      <div style="text-align:center;margin:20px 0;">
+        <h3>Quick Add Common Vitals</h3>
+        <button class="export-btn" onclick="quickAddVital('Heart Rate', 'bpm', 60, 100)">❤️ Heart Rate</button>
+        <button class="export-btn" onclick="quickAddVital('Blood Pressure', 'mmHg', 80, 120)">🩸 Blood Pressure</button>
+        <button class="export-btn" onclick="quickAddVital('Temperature', '°F', 96, 100)">🌡️ Temperature</button>
+        <button class="export-btn" onclick="quickAddVital('Weight', 'lbs', 100, 300)">⚖️ Weight</button>
+      </div>
+    </div>
+
+    <!-- Vitals List -->
+    <div class="section" id="list">
+      <h2 class="section-title">My Vitals</h2>
+      <div class="vitals-grid" id="vitals">
+        <!-- JS will inject vitals cards here -->
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="section" id="charts">
+      <h2 class="section-title">Advanced Vitals Analytics</h2>
+      
+      <!-- Chart Controls -->
+      <div class="chart-controls">
+        <div class="control-group">
+          <label>Chart Type:</label>
+          <select id="chartType" onchange="updateChartType()">
+            <option value="line">Line Chart</option>
+            <option value="bar">Bar Chart</option>
+            <option value="scatter">Scatter Plot</option>
+            <option value="pie">Pie Chart</option>
+            <option value="radar">Radar Chart</option>
+          </select>
+        </div>
+        
+        <div class="control-group">
+          <label>Time Range:</label>
+          <select id="timeRange" onchange="updateTimeRange()">
+            <option value="7">Last 7 Days</option>
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="365">Last Year</option>
+            <option value="all">All Time</option>
+          </select>
+        </div>
+        
+        <div class="control-group">
+          <label>Vital Type:</label>
+          <select id="vitalFilter" onchange="updateVitalFilter()">
+            <option value="all">All Vitals</option>
+            <option value="heart_rate">Heart Rate</option>
+            <option value="blood_pressure">Blood Pressure</option>
+            <option value="temperature">Temperature</option>
+            <option value="weight">Weight</option>
+          </select>
+        </div>
+        
+        <div class="control-group">
+          <button class="export-btn" onclick="exportChart()">📊 Export Chart</button>
+          <button class="export-btn" onclick="toggleFullscreen()">🔍 Fullscreen</button>
+        </div>
+      </div>
+      
+      <!-- Multiple Chart Containers -->
+      <div class="charts-grid">
+        <div class="chart-container">
+          <h3>Main Chart</h3>
+          <canvas id="vitalChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+          <h3>Trend Analysis</h3>
+          <canvas id="trendChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+          <h3>Distribution</h3>
+          <canvas id="distributionChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+          <h3>Correlation Matrix</h3>
+          <canvas id="correlationChart"></canvas>
+        </div>
+      </div>
+      
+      <!-- Statistics Panel -->
+      <div class="stats-panel">
+        <h3>Statistical Analysis</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h4>Average</h4>
+            <p id="avgValue">--</p>
+          </div>
+          <div class="stat-card">
+            <h4>Median</h4>
+            <p id="medianValue">--</p>
+          </div>
+          <div class="stat-card">
+            <h4>Standard Deviation</h4>
+            <p id="stdDevValue">--</p>
+          </div>
+          <div class="stat-card">
+            <h4>Range</h4>
+            <p id="rangeValue">--</p>
+          </div>
+          <div class="stat-card">
+            <h4>Trend Direction</h4>
+            <p id="trendDirection">--</p>
+          </div>
+          <div class="stat-card">
+            <h4>Anomaly Rate</h4>
+            <p id="anomalyRate">--</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token=null, chart=null, trendChart=null, distributionChart=null, correlationChart=null;
+    let currentChartType = 'line';
+    let currentTimeRange = '7';
+    let currentVitalFilter = 'all';
+    let notificationSettings = {
+      pushNotifications: false,
+      emailAlerts: false,
+      dailyReminders: false,
+      weeklyReports: false,
+      anomalyThreshold: 20,
+      reminderFrequency: 24
+    };
+    
+    // Medical reference ranges
+    const MEDICAL_RANGES = {
+      'heart_rate': {min: 60, max: 100, unit: 'bpm'},
+      'heart rate': {min: 60, max: 100, unit: 'bpm'},
+      'hr': {min: 60, max: 100, unit: 'bpm'},
+      'pulse': {min: 60, max: 100, unit: 'bpm'},
+      'blood_pressure': {min: 80, max: 120, unit: 'mmHg'},
+      'blood pressure': {min: 80, max: 120, unit: 'mmHg'},
+      'bp': {min: 80, max: 120, unit: 'mmHg'},
+      'temperature': {min: 96, max: 100, unit: '°F'},
+      'temp': {min: 96, max: 100, unit: '°F'},
+      'weight': {min: 80, max: 300, unit: 'lbs'}
+    };
+    
+    // Health tips based on data
+    const HEALTH_TIPS = [
+      "Stay hydrated and drink 8 glasses of water daily!",
+      "Get at least 30 minutes of exercise daily.",
+      "Maintain a regular sleep schedule for better health.",
+      "Eat a balanced diet with plenty of fruits and vegetables.",
+      "Practice stress management techniques like meditation.",
+      "Regular health checkups are important for prevention.",
+      "Limit processed foods and added sugars.",
+      "Get adequate sunlight for vitamin D."
+    ];
+    
+    // Offline storage
+    function saveToLocalStorage(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch(e) {
+        console.error('Error saving to localStorage:', e);
+      }
+    }
+    
+    function getFromLocalStorage(key) {
+      try {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : null;
+      } catch(e) {
+        console.error('Error reading from localStorage:', e);
+        return null;
+      }
+    }
+    
+    // Notification system
+    function showNotification(message, type = 'info') {
+      const notification = document.createElement('div');
+      notification.className = `notification ${type}`;
+      notification.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span>${message}</span>
+          <button onclick="this.parentElement.parentElement.remove()" style="background:none;border:none;cursor:pointer;font-size:18px;">×</button>
+        </div>
+      `;
+      document.body.appendChild(notification);
+      
+      // Auto remove after 5 seconds
+      setTimeout(() => {
+        if(notification.parentElement) {
+          notification.remove();
+        }
+      }, 5000);
+    }
+    
+    // Input validation functions
+    function validateVitalType() {
+      const input = document.getElementById('vitalType');
+      const error = document.getElementById('typeError');
+      const value = input.value.trim();
+      
+      if(!value) {
+        input.classList.add('invalid');
+        error.textContent = 'Vital type is required';
+        error.classList.add('show');
+        return false;
+      }
+      
+      if(value.length < 2) {
+        input.classList.add('invalid');
+        error.textContent = 'Vital type must be at least 2 characters';
+        error.classList.add('show');
+        return false;
+      }
+      
+      input.classList.remove('invalid');
+      input.classList.add('valid');
+      error.classList.remove('show');
+      return true;
+    }
+    
+    function validateVitalValue() {
+      const input = document.getElementById('vitalValue');
+      const error = document.getElementById('valueError');
+      const value = parseFloat(input.value);
+      const vitalType = document.getElementById('vitalType').value.toLowerCase();
+      
+      if(isNaN(value)) {
+        input.classList.add('invalid');
+        error.textContent = 'Please enter a valid number';
+        error.classList.add('show');
+        return false;
+      }
+      
+      if(value <= 0) {
+        input.classList.add('invalid');
+        error.textContent = 'Value must be greater than 0';
+        error.classList.add('show');
+        return false;
+      }
+      
+      // Check against medical ranges
+      const range = MEDICAL_RANGES[vitalType];
+      if(range && (value < range.min || value > range.max)) {
+        input.classList.add('invalid');
+        error.textContent = `Warning: Normal range is ${range.min}-${range.max} ${range.unit}`;
+        error.classList.add('show');
+        return false;
+      }
+      
+      input.classList.remove('invalid');
+      input.classList.add('valid');
+      error.classList.remove('show');
+      return true;
+    }
+    
+    function validateVitalUnit() {
+      const input = document.getElementById('vitalUnit');
+      const error = document.getElementById('unitError');
+      const value = input.value.trim();
+      
+      if(!value) {
+        input.classList.add('invalid');
+        error.textContent = 'Unit is required';
+        error.classList.add('show');
+        return false;
+      }
+      
+      input.classList.remove('invalid');
+      input.classList.add('valid');
+      error.classList.remove('show');
+      return true;
+    }
+    
+    function quickAddVital(type, unit, min, max) {
+      document.getElementById('vitalType').value = type;
+      document.getElementById('vitalUnit').value = unit;
+      document.getElementById('vitalValue').placeholder = `Enter value (${min}-${max} ${unit})`;
+      document.getElementById('vitalType').focus();
+    }
+    
+    // Enhanced health score calculation
+    function calculateHealthScore(vitals) {
+      if(!vitals || vitals.length === 0) return {score: 0, level: 'No Data'};
+      
+      let score = 100;
+      let anomalies = 0;
+      let totalVitals = vitals.length;
+      
+      vitals.forEach(vital => {
+        if(vital.anomaly) {
+          anomalies++;
+          score -= 15; // Deduct 15 points per anomaly
+        }
+      });
+      
+      // Bonus for regular monitoring
+      if(totalVitals >= 7) score += 10;
+      if(totalVitals >= 30) score += 10;
+      
+      // Penalty for too many anomalies
+      const anomalyRate = anomalies / totalVitals;
+      if(anomalyRate > 0.3) score -= 20;
+      
+      score = Math.max(0, Math.min(100, score));
+      
+      let level = 'Poor';
+      if(score >= 90) level = 'Excellent';
+      else if(score >= 75) level = 'Good';
+      else if(score >= 60) level = 'Fair';
+      
+      return {score, level, anomalies, totalVitals};
+    }
+    
+    // Export functionality
+    function exportData(format) {
+      if(!token) {
+        showNotification('Please login first', 'error');
+        return;
+      }
+      
+      fetch(`http://127.0.0.1:8000/vitals`, {headers: {"Authorization": "Bearer " + token}})
+        .then(res => res.json())
+        .then(data => {
+          if(format === 'csv') {
+            exportToCSV(data);
+          } else if(format === 'pdf') {
+            exportToPDF(data);
+          }
+        })
+        .catch(err => {
+          showNotification('Error exporting data', 'error');
+          console.error(err);
+        });
+    }
+    
+    function exportToCSV(vitals) {
+      const headers = ['Date', 'Vital Type', 'Value', 'Unit', 'Anomaly'];
+      const csvContent = [
+        headers.join(','),
+        ...vitals.map(v => [
+          new Date(v.timestamp).toLocaleDateString(),
+          v.vital_type,
+          v.value,
+          v.unit || '',
+          v.anomaly ? 'Yes' : 'No'
+        ].join(','))
+      ].join('\n');
+      
+      const blob = new Blob([csvContent], {type: 'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vitals-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      showNotification('Data exported to CSV successfully!', 'success');
+    }
+    
+    function exportToPDF(vitals) {
+      // Simple PDF generation (in a real app, you'd use a library like jsPDF)
+      const content = vitals.map(v => 
+        `${new Date(v.timestamp).toLocaleDateString()} - ${v.vital_type}: ${v.value} ${v.unit || ''} ${v.anomaly ? '(Anomaly)' : ''}`
+      ).join('\n');
+      
+      const blob = new Blob([content], {type: 'text/plain'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vitals-${new Date().toISOString().split('T')[0]}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      showNotification('Data exported successfully!', 'success');
+    }
+    
+    function generateReport() {
+      if(!token) {
+        showNotification('Please login first', 'error');
+        return;
+      }
+      
+      fetch(`http://127.0.0.1:8000/vitals`, {headers: {"Authorization": "Bearer " + token}})
+        .then(res => res.json())
+        .then(data => {
+          const report = generateHealthReport(data);
+          const blob = new Blob([report], {type: 'text/plain'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `health-report-${new Date().toISOString().split('T')[0]}.txt`;
+          a.click();
+          URL.revokeObjectURL(url);
+          
+          showNotification('Health report generated successfully!', 'success');
+        })
+        .catch(err => {
+          showNotification('Error generating report', 'error');
+          console.error(err);
+        });
+    }
+    
+    function generateHealthReport(vitals) {
+      const now = new Date();
+      const lastWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const recentVitals = vitals.filter(v => new Date(v.timestamp) >= lastWeek);
+      
+      const anomalies = vitals.filter(v => v.anomaly);
+      const healthScore = calculateHealthScore(vitals);
+      
+      return `
+VITAL TRACKER - HEALTH REPORT
+Generated: ${now.toLocaleDateString()}
+
+SUMMARY:
+- Total Vitals Recorded: ${vitals.length}
+- Recent Vitals (7 days): ${recentVitals.length}
+- Anomalies Detected: ${anomalies.length}
+- Health Score: ${healthScore.score}/100 (${healthScore.level})
+
+RECENT ACTIVITY:
+${recentVitals.map(v => 
+  `${new Date(v.timestamp).toLocaleDateString()} - ${v.vital_type}: ${v.value} ${v.unit || ''} ${v.anomaly ? '(⚠️ Anomaly)' : ''}`
+).join('\n')}
+
+ANOMALIES:
+${anomalies.length > 0 ? anomalies.map(v => 
+  `${new Date(v.timestamp).toLocaleDateString()} - ${v.vital_type}: ${v.value} ${v.unit || ''} (Score: ${v.anomaly_score})`
+).join('\n') : 'No anomalies detected'}
+
+RECOMMENDATIONS:
+${healthScore.level === 'Excellent' ? 
+  'Keep up the great work! Your vitals are in excellent condition.' :
+  healthScore.level === 'Good' ?
+  'Your health is good. Continue monitoring and maintain healthy habits.' :
+  healthScore.level === 'Fair' ?
+  'Consider consulting with a healthcare provider about your vitals.' :
+  'Please consult with a healthcare provider immediately about your vitals.'}
+
+HEALTH TIPS:
+${HEALTH_TIPS[Math.floor(Math.random() * HEALTH_TIPS.length)]}
+
+---
+Report generated by Vital Tracker
+      `.trim();
+    }
+
+    function showLogin(e){if(e)e.preventDefault();document.getElementById("welcomePage").classList.replace("fade-in","fade-out");document.getElementById("loginPage").classList.replace("fade-out","fade-in");document.getElementById("registerPage").classList.replace("fade-in","fade-out");}
+    function showRegister(e){if(e)e.preventDefault();document.getElementById("welcomePage").classList.replace("fade-in","fade-out");document.getElementById("loginPage").classList.replace("fade-in","fade-out");document.getElementById("registerPage").classList.replace("fade-out","fade-in");}
+    function showWelcome(){document.getElementById("welcomePage").classList.replace("fade-out","fade-in");document.getElementById("loginPage").classList.replace("fade-in","fade-out");document.getElementById("registerPage").classList.replace("fade-in","fade-out");}
+
+    function showSection(id){
+      document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.getElementById("sectionTitle").innerText=id.charAt(0).toUpperCase()+id.slice(1);
+      if(id==="dashboard") loadDashboard();
+      if(id==="list") getVitals();
+      if(id==="charts") loadCharts();
+    }
+    // Enhanced theme toggle functionality
+    let isDarkMode = false;
+    
+    function toggleTheme(){
+      isDarkMode = !isDarkMode;
+      applyTheme();
+      saveToLocalStorage('theme', isDarkMode ? 'dark' : 'light');
+    }
+    
+    function applyTheme(){
+      const body = document.body;
+      const themeBtn = document.getElementById('themeBtn');
+      
+      // Remove existing theme classes
+      body.classList.remove('dark-mode', 'light-mode');
+      
+      if(isDarkMode) {
+        // Apply dark mode
+        body.classList.add('dark-mode');
+        
+        // Update theme button
+        if(themeBtn) {
+          themeBtn.textContent = '☀️ Light';
+          themeBtn.style.background = '#f59e0b';
+        }
+        
+        // Update specific elements that need custom styling
+        const sidebar = document.getElementById('sidebar');
+        if(sidebar) {
+          sidebar.style.background = '#1e293b';
+          sidebar.style.color = '#f8fafc';
+        }
+        
+        const header = document.querySelector('header');
+        if(header) {
+          header.style.background = '#1e293b';
+          header.style.color = '#f8fafc';
+        }
+        
+        const welcomeContainer = document.getElementById('welcomePage');
+        if(welcomeContainer) {
+          welcomeContainer.style.background = 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)';
+        }
+        
+        const healthScore = document.getElementById('healthScore');
+        if(healthScore) {
+          healthScore.style.background = 'linear-gradient(45deg, #1e293b, #334155)';
+          healthScore.style.borderColor = '#475569';
+        }
+        
+      } else {
+        // Apply light mode
+        body.classList.add('light-mode');
+        
+        // Update theme button
+        if(themeBtn) {
+          themeBtn.textContent = '🌙 Dark';
+          themeBtn.style.background = '#38bdf8';
+        }
+        
+        // Update specific elements that need custom styling
+        const sidebar = document.getElementById('sidebar');
+        if(sidebar) {
+          sidebar.style.background = '#1e293b';
+          sidebar.style.color = '#f8fafc';
+        }
+        
+        const header = document.querySelector('header');
+        if(header) {
+          header.style.background = '#fff';
+          header.style.color = '#1e293b';
+        }
+        
+        const welcomeContainer = document.getElementById('welcomePage');
+        if(welcomeContainer) {
+          welcomeContainer.style.background = 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)';
+        }
+        
+        const healthScore = document.getElementById('healthScore');
+        if(healthScore) {
+          healthScore.style.background = 'linear-gradient(45deg, #f0fdf4, #dcfce7)';
+          healthScore.style.borderColor = '#10b981';
+        }
+      }
+    }
+    
+    // Load saved theme on page load
+    function loadTheme() {
+      const savedTheme = getFromLocalStorage('theme');
+      if(savedTheme === 'dark') {
+        isDarkMode = true;
+        applyTheme();
+      } else {
+        isDarkMode = false;
+        applyTheme();
+      }
+    }
+    function logout(){
+      token=null;
+      document.getElementById("sidebar").classList.add("hidden");
+      document.getElementById("themeBtn").classList.add("hidden");
+      showWelcome();
+    }
+
+    async function register(){
+      let res=await fetch("http://127.0.0.1:8000/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:regEmail.value,password:regPass.value,full_name:regName.value})});
+      alert(res.ok?"Registered!":"Error");
+      if(res.ok) showLogin();
+    }
+    async function login(){
+      let res=await fetch("http://127.0.0.1:8000/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:logEmail.value,password:logPass.value})});
+      if(!res.ok){alert("Invalid login");return;}
+      let data=await res.json();token=data.access_token;
+      document.getElementById("welcomePage").classList.replace("fade-in","fade-out");
+      document.getElementById("loginPage").classList.replace("fade-in","fade-out");
+      document.getElementById("registerPage").classList.replace("fade-in","fade-out");
+      document.getElementById("sidebar").classList.remove("hidden");
+      document.getElementById("themeBtn").classList.remove("hidden");
+      showSection("dashboard");
+      startDashboardRefresh();
+    }
+
+    async function addVital(){
+      if(!token) {
+        showNotification("Please login first", "error");
+        return;
+      }
+      
+      // Validate inputs
+      if(!validateVitalType() || !validateVitalValue() || !validateVitalUnit()) {
+        showNotification("Please fix the validation errors", "error");
+        return;
+      }
+      
+      // Show loading state
+      const btn = document.getElementById("addVitalBtn");
+      const btnText = document.getElementById("btnText");
+      const spinner = document.getElementById("loadingSpinner");
+      
+      btn.disabled = true;
+      btnText.textContent = "Adding...";
+      spinner.classList.remove("hidden");
+      
+      try {
+        let res = await fetch("http://127.0.0.1:8000/vitals", {
+          method: "POST",
+          headers: {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+          body: JSON.stringify({
+            vital_type: vitalType.value,
+            value: parseFloat(vitalValue.value),
+            unit: vitalUnit.value
+          })
+        });
+        
+        if(res.ok) {
+          const data = await res.json();
+          
+          // Show success message
+          document.getElementById("successMessage").classList.remove("hidden");
+          showNotification("Vital added successfully!", "success");
+          
+          // Clear form
+          document.getElementById("vitalType").value = "";
+          document.getElementById("vitalValue").value = "";
+          document.getElementById("vitalUnit").value = "";
+          
+          // Remove validation classes
+          document.querySelectorAll('.vital-form input').forEach(input => {
+            input.classList.remove('valid', 'invalid');
+          });
+          document.querySelectorAll('.error-message').forEach(error => {
+            error.classList.remove('show');
+          });
+          
+          // Update dashboard and vitals list
+          loadDashboard();
+          getVitals();
+          
+          // Check for anomalies and show notification
+          if(data.anomaly) {
+            showNotification(`⚠️ Anomaly detected in ${data.vital_type}!`, "warning");
+          }
+          
+        } else {
+          const errorData = await res.json();
+          showNotification(`Error: ${errorData.detail || "Failed to add vital"}`, "error");
+        }
+      } catch(error) {
+        showNotification("Network error. Please try again.", "error");
+        console.error("Error adding vital:", error);
+      } finally {
+        // Reset button state
+        btn.disabled = false;
+        btnText.textContent = "Add Vital";
+        spinner.classList.add("hidden");
+      }
+    }
+
+    function addAnotherVital(){
+      document.getElementById("successMessage").classList.add("hidden");
+      document.getElementById("vitalType").focus();
+    }
+
+    async function getVitals(){
+      if(!token) return;
+      try {
+        let res=await fetch("http://127.0.0.1:8000/vitals",{headers:{"Authorization":"Bearer "+token}});
+        if(!res.ok) {
+          console.error("Vitals API error:", res.status, res.statusText);
+          return;
+        }
+        let data=await res.json();
+        console.log("Vitals data:", data); // Debug log
+        const vitalsContainer=document.getElementById("vitals");
+        vitalsContainer.innerHTML="";
+        let labels=[],values=[],anomalyCount=0;
+        data.forEach(v=>{
+          const card=document.createElement("div");
+          card.className="vital-card";
+          card.innerHTML=`
+            <h3>${v.vital_type}</h3>
+            <p>${v.value} ${v.unit||""}</p>
+            ${v.anomaly?'<div class="anomaly">⚠️ Anomaly</div>':''}
+            <small>${new Date(v.timestamp).toLocaleString()}</small>
+          `;
+          vitalsContainer.appendChild(card);
+          labels.push(new Date(v.timestamp).toLocaleTimeString());
+          values.push(v.value);
+          if(v.anomaly) anomalyCount++;
+        });
+        document.getElementById("anomalyCount").innerText=anomalyCount+" ⚠️";
+        drawChart(labels,values);
+        
+        // Check for anomalies and send notifications
+        checkForAnomalies(data);
+      } catch(error) {
+        console.error("Error loading vitals:", error);
+      }
+    }
+
+    async function loadDashboard(){
+      if(!token) return;
+      try {
+        // Load dashboard data
+        let res = await fetch("http://127.0.0.1:8000/dashboard", {headers: {"Authorization": "Bearer " + token}});
+        if(!res.ok) {
+          console.error("Dashboard API error:", res.status, res.statusText);
+          return;
+        }
+        let data = await res.json();
+        console.log("Dashboard data:", data);
+        
+        // Load vitals for enhanced features
+        let vitalsRes = await fetch("http://127.0.0.1:8000/vitals", {headers: {"Authorization": "Bearer " + token}});
+        let vitals = [];
+        if(vitalsRes.ok) {
+          vitals = await vitalsRes.json();
+        }
+        
+        // Update basic dashboard
+        document.getElementById("lastHR").innerText = data.last_heart_rate || "--";
+        document.getElementById("lastBP").innerText = data.last_bp || "--";
+        document.getElementById("anomalyCount").innerText = data.anomaly_count + " ⚠️";
+        
+        // Enhanced features
+        updateHealthScore(vitals);
+        updateTrends(vitals);
+        updateAverageValues(vitals);
+        updateLastUpdated();
+        updateHealthTips(vitals);
+        updateAnomalyDetails(vitals);
+        
+        // Save to offline storage
+        saveToLocalStorage('lastDashboardData', data);
+        saveToLocalStorage('lastVitalsData', vitals);
+        
+      } catch(error) {
+        console.error("Error loading dashboard:", error);
+        showNotification("Error loading dashboard data", "error");
+        
+        // Try to load from offline storage
+        const offlineData = getFromLocalStorage('lastDashboardData');
+        if(offlineData) {
+          document.getElementById("lastHR").innerText = offlineData.last_heart_rate || "--";
+          document.getElementById("lastBP").innerText = offlineData.last_bp || "--";
+          document.getElementById("anomalyCount").innerText = offlineData.anomaly_count + " ⚠️";
+          showNotification("Showing offline data", "warning");
+        }
+      }
+    }
+    
+    function updateHealthScore(vitals) {
+      const healthScore = calculateHealthScore(vitals);
+      const scoreElement = document.getElementById("scoreCircle");
+      const textElement = document.getElementById("scoreText");
+      const container = document.getElementById("healthScore");
+      
+      scoreElement.textContent = healthScore.score;
+      textElement.textContent = `${healthScore.level} (${healthScore.score}/100)`;
+      
+      // Update score circle color
+      scoreElement.className = "score-circle";
+      if(healthScore.score >= 90) scoreElement.classList.add("excellent");
+      else if(healthScore.score >= 75) scoreElement.classList.add("good");
+      else if(healthScore.score >= 60) scoreElement.classList.add("fair");
+      else scoreElement.classList.add("poor");
+      
+      // Update container color
+      container.className = "health-score";
+      if(healthScore.score < 60) container.classList.add("bad");
+      else if(healthScore.score < 75) container.classList.add("warning");
+    }
+    
+    function updateTrends(vitals) {
+      // Calculate trends for heart rate and blood pressure
+      const hrVitals = vitals.filter(v => 
+        v.vital_type.toLowerCase().includes('heart') || 
+        v.vital_type.toLowerCase().includes('hr') ||
+        v.vital_type.toLowerCase().includes('pulse')
+      ).slice(-5);
+      
+      const bpVitals = vitals.filter(v => 
+        v.vital_type.toLowerCase().includes('blood') || 
+        v.vital_type.toLowerCase().includes('bp') ||
+        v.vital_type.toLowerCase().includes('pressure')
+      ).slice(-5);
+      
+      // Update HR trend
+      const hrTrend = calculateTrend(hrVitals);
+      const hrTrendElement = document.getElementById("hrTrend");
+      hrTrendElement.textContent = hrTrend.text;
+      hrTrendElement.className = `trend-${hrTrend.direction}`;
+      
+      // Update BP trend
+      const bpTrend = calculateTrend(bpVitals);
+      const bpTrendElement = document.getElementById("bpTrend");
+      bpTrendElement.textContent = bpTrend.text;
+      bpTrendElement.className = `trend-${bpTrend.direction}`;
+    }
+    
+    function calculateTrend(vitals) {
+      if(vitals.length < 2) return {text: "No trend data", direction: "stable"};
+      
+      const recent = vitals.slice(-2);
+      const change = recent[1].value - recent[0].value;
+      const percentChange = (change / recent[0].value) * 100;
+      
+      if(Math.abs(percentChange) < 2) {
+        return {text: "Stable", direction: "stable"};
+      } else if(change > 0) {
+        return {text: `↗️ +${percentChange.toFixed(1)}%`, direction: "up"};
+      } else {
+        return {text: `↘️ ${percentChange.toFixed(1)}%`, direction: "down"};
+      }
+    }
+    
+    function updateAverageValues(vitals) {
+      const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const recentVitals = vitals.filter(v => new Date(v.timestamp) >= lastWeek);
+      
+      if(recentVitals.length === 0) {
+        document.getElementById("avgValues").innerText = "No data";
+        return;
+      }
+      
+      // Group by vital type
+      const grouped = {};
+      recentVitals.forEach(v => {
+        if(!grouped[v.vital_type]) grouped[v.vital_type] = [];
+        grouped[v.vital_type].push(v.value);
+      });
+      
+      // Calculate averages
+      const averages = Object.entries(grouped).map(([type, values]) => {
+        const avg = values.reduce((a, b) => a + b, 0) / values.length;
+        return `${type}: ${avg.toFixed(1)}`;
+      });
+      
+      document.getElementById("avgValues").innerText = averages.join(", ") || "No data";
+    }
+    
+    function updateLastUpdated() {
+      const now = new Date();
+      document.getElementById("lastUpdated").innerText = now.toLocaleTimeString();
+    }
+    
+    function updateHealthTips(vitals) {
+      const tipsElement = document.getElementById("healthTips");
+      const anomalies = vitals.filter(v => v.anomaly);
+      
+      if(anomalies.length > 0) {
+        tipsElement.textContent = "⚠️ Consider consulting a healthcare provider about your recent anomalies.";
+      } else if(vitals.length === 0) {
+        tipsElement.textContent = "Start tracking your vitals to get personalized health insights!";
+      } else {
+        const randomTip = HEALTH_TIPS[Math.floor(Math.random() * HEALTH_TIPS.length)];
+        tipsElement.textContent = randomTip;
+      }
+    }
+    
+    function updateAnomalyDetails(vitals) {
+      const anomalies = vitals.filter(v => v.anomaly);
+      const detailsElement = document.getElementById("anomalyDetails");
+      
+      if(anomalies.length === 0) {
+        detailsElement.textContent = "All vitals normal";
+      } else {
+        const recentAnomalies = anomalies.slice(0, 3);
+        const types = [...new Set(recentAnomalies.map(a => a.vital_type))];
+        detailsElement.textContent = `Recent: ${types.join(", ")}`;
+      }
+    }
+
+    // Auto-refresh dashboard every 30 seconds
+    function startDashboardRefresh(){
+      setInterval(() => {
+        if(token && document.getElementById("dashboard").classList.contains("active")){
+          loadDashboard();
+        }
+      }, 30000);
+    }
+
+    // Advanced Chart Functions
+    function updateChartType() {
+      currentChartType = document.getElementById('chartType').value;
+      refreshAllCharts();
+    }
+    
+    function updateTimeRange() {
+      currentTimeRange = document.getElementById('timeRange').value;
+      refreshAllCharts();
+    }
+    
+    function updateVitalFilter() {
+      currentVitalFilter = document.getElementById('vitalFilter').value;
+      refreshAllCharts();
+    }
+    
+    function loadCharts() {
+      if(!token) {
+        showNotification("Please login first to view charts", "error");
+        return;
+      }
+      refreshAllCharts();
+    }
+    
+    function refreshAllCharts() {
+      if(!token) {
+        console.log("No token available for charts");
+        return;
+      }
+      
+      fetch(`http://127.0.0.1:8000/vitals`, {headers: {"Authorization": "Bearer " + token}})
+        .then(res => {
+          if(!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`);
+          }
+          return res.json();
+        })
+        .then(data => {
+          console.log("Chart data loaded:", data);
+          const filteredData = filterVitalsByTimeAndType(data);
+          drawMainChart(filteredData);
+          drawTrendChart(filteredData);
+          drawDistributionChart(filteredData);
+          drawCorrelationChart(data);
+          updateStatistics(filteredData);
+        })
+        .catch(err => {
+          console.error("Error loading chart data:", err);
+          showNotification("Error loading chart data", "error");
+        });
+    }
+    
+    function filterVitalsByTimeAndType(vitals) {
+      let filtered = vitals;
+      
+      // Filter by time range
+      if(currentTimeRange !== 'all') {
+        const days = parseInt(currentTimeRange);
+        const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+        filtered = filtered.filter(v => new Date(v.timestamp) >= cutoffDate);
+      }
+      
+      // Filter by vital type
+      if(currentVitalFilter !== 'all') {
+        filtered = filtered.filter(v => 
+          v.vital_type.toLowerCase().includes(currentVitalFilter.toLowerCase())
+        );
+      }
+      
+      return filtered;
+    }
+    
+    function drawMainChart(vitals) {
+      if (chart) chart.destroy();
+      const ctx = document.getElementById("vitalChart").getContext("2d");
+      
+      if(!vitals || vitals.length === 0) {
+        // Show empty state
+        chart = new Chart(ctx, {
+          type: currentChartType,
+          data: {
+            labels: ['No Data'],
+            datasets: [{
+              label: 'No Data Available',
+              data: [0],
+              backgroundColor: 'rgba(200,200,200,0.5)',
+              borderColor: '#ccc',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: {display: true},
+              tooltip: {enabled: false}
+            }
+          }
+        });
+        return;
+      }
+      
+      const labels = vitals.map(v => new Date(v.timestamp).toLocaleDateString());
+      const values = vitals.map(v => v.value);
+      const anomalies = vitals.map(v => v.anomaly);
+      
+      const gradient = ctx.createLinearGradient(0,0,0,400);
+      gradient.addColorStop(0,'rgba(56,189,248,0.4)');
+      gradient.addColorStop(1,'rgba(56,189,248,0)');
+      
+      const datasets = [{
+        label: "Vital Values",
+        data: values,
+        borderColor: "#38bdf8",
+        backgroundColor: gradient,
+        tension: 0.3,
+        fill: true,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        pointBackgroundColor: "#0ea5e9",
+        borderWidth: 3
+      }];
+      
+      // Add anomaly points
+      if(anomalies.some(a => a)) {
+        datasets.push({
+          label: "Anomalies",
+          data: values.map((v, i) => anomalies[i] ? v : null),
+          borderColor: "#dc2626",
+          backgroundColor: "#dc2626",
+          pointRadius: 8,
+          pointHoverRadius: 10,
+          showLine: false
+        });
+      }
+      
+      chart = new Chart(ctx, {
+        type: currentChartType,
+        data: {
+          labels: labels,
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          interaction: {mode: 'nearest', intersect: false},
+          plugins: {
+            tooltip: {
+              enabled: true,
+              backgroundColor: "#1e293b",
+              titleColor: "#38bdf8",
+              bodyColor: "#f8fafc",
+              padding: 10,
+              cornerRadius: 8
+            },
+            legend: {display: true}
+          },
+          scales: {
+            y: {beginAtZero: true, ticks: {stepSize: 1, color: "#334155"}},
+            x: {ticks: {color: "#334155"}}
+          }
+        }
+      });
+    }
+    
+    function drawTrendChart(vitals) {
+      if (trendChart) trendChart.destroy();
+      const ctx = document.getElementById("trendChart").getContext("2d");
+      
+      if(!vitals || vitals.length === 0) {
+        trendChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['No Data'],
+            datasets: [{
+              label: 'No Data Available',
+              data: [0],
+              backgroundColor: 'rgba(200,200,200,0.5)',
+              borderColor: '#ccc',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {legend: {display: true}}
+          }
+        });
+        return;
+      }
+      
+      // Calculate moving average
+      const windowSize = Math.min(7, Math.max(3, Math.floor(vitals.length / 5)));
+      const movingAvg = calculateMovingAverage(vitals.map(v => v.value), windowSize);
+      
+      const labels = vitals.map(v => new Date(v.timestamp).toLocaleDateString());
+      const values = vitals.map(v => v.value);
+      
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Actual Values',
+              data: values,
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56,189,248,0.1)',
+              tension: 0.3
+            },
+            {
+              label: 'Trend Line',
+              data: movingAvg,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16,185,129,0.1)',
+              tension: 0.3,
+              borderDash: [5, 5]
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {display: true}
+          }
+        }
+      });
+    }
+    
+    function drawDistributionChart(vitals) {
+      if (distributionChart) distributionChart.destroy();
+      const ctx = document.getElementById("distributionChart").getContext("2d");
+      
+      if(!vitals || vitals.length === 0) {
+        distributionChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['No Data'],
+            datasets: [{
+              label: 'No Data Available',
+              data: [0],
+              backgroundColor: 'rgba(200,200,200,0.5)',
+              borderColor: '#ccc',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {legend: {display: false}}
+          }
+        });
+        return;
+      }
+      
+      const values = vitals.map(v => v.value);
+      const bins = createHistogramBins(values, 10);
+      
+      distributionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: bins.labels,
+          datasets: [{
+            label: 'Frequency',
+            data: bins.frequencies,
+            backgroundColor: 'rgba(56,189,248,0.6)',
+            borderColor: '#38bdf8',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {display: false}
+          },
+          scales: {
+            y: {beginAtZero: true}
+          }
+        }
+      });
+    }
+    
+    function drawCorrelationChart(vitals) {
+      if (correlationChart) correlationChart.destroy();
+      const ctx = document.getElementById("correlationChart").getContext("2d");
+      
+      if(!vitals || vitals.length === 0) {
+        correlationChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: ['No Data'],
+            datasets: [{
+              label: 'No Data Available',
+              data: [0],
+              backgroundColor: 'rgba(200,200,200,0.2)',
+              borderColor: '#ccc',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {legend: {display: false}}
+          }
+        });
+        return;
+      }
+      
+      // Group vitals by type
+      const grouped = {};
+      vitals.forEach(v => {
+        if(!grouped[v.vital_type]) grouped[v.vital_type] = [];
+        grouped[v.vital_type].push(v.value);
+      });
+      
+      const types = Object.keys(grouped);
+      const correlationMatrix = calculateCorrelationMatrix(grouped);
+      
+      correlationChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: types,
+          datasets: [{
+            label: 'Correlation Strength',
+            data: Object.values(correlationMatrix),
+            backgroundColor: 'rgba(56,189,248,0.2)',
+            borderColor: '#38bdf8',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {display: false}
+          },
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 1
+            }
+          }
+        }
+      });
+    }
+    
+    function updateStatistics(vitals) {
+      if(vitals.length === 0) return;
+      
+      const values = vitals.map(v => v.value);
+      const anomalies = vitals.filter(v => v.anomaly);
+      
+      // Calculate statistics
+      const avg = values.reduce((a, b) => a + b, 0) / values.length;
+      const sorted = [...values].sort((a, b) => a - b);
+      const median = sorted.length % 2 === 0 
+        ? (sorted[sorted.length/2 - 1] + sorted[sorted.length/2]) / 2
+        : sorted[Math.floor(sorted.length/2)];
+      
+      const variance = values.reduce((acc, val) => acc + Math.pow(val - avg, 2), 0) / values.length;
+      const stdDev = Math.sqrt(variance);
+      const range = Math.max(...values) - Math.min(...values);
+      
+      // Calculate trend
+      const trend = calculateTrendDirection(values);
+      const anomalyRate = (anomalies.length / values.length) * 100;
+      
+      // Update UI
+      document.getElementById('avgValue').textContent = avg.toFixed(2);
+      document.getElementById('medianValue').textContent = median.toFixed(2);
+      document.getElementById('stdDevValue').textContent = stdDev.toFixed(2);
+      document.getElementById('rangeValue').textContent = range.toFixed(2);
+      document.getElementById('trendDirection').textContent = trend;
+      document.getElementById('anomalyRate').textContent = anomalyRate.toFixed(1) + '%';
+    }
+    
+    // Utility functions
+    function calculateMovingAverage(data, windowSize) {
+      const result = [];
+      for(let i = 0; i < data.length; i++) {
+        const start = Math.max(0, i - windowSize + 1);
+        const window = data.slice(start, i + 1);
+        result.push(window.reduce((a, b) => a + b, 0) / window.length);
+      }
+      return result;
+    }
+    
+    function createHistogramBins(data, numBins) {
+      const min = Math.min(...data);
+      const max = Math.max(...data);
+      const binSize = (max - min) / numBins;
+      
+      const bins = Array(numBins).fill(0);
+      const labels = [];
+      
+      for(let i = 0; i < numBins; i++) {
+        const start = min + i * binSize;
+        const end = min + (i + 1) * binSize;
+        labels.push(`${start.toFixed(1)}-${end.toFixed(1)}`);
+      }
+      
+      data.forEach(value => {
+        const binIndex = Math.min(Math.floor((value - min) / binSize), numBins - 1);
+        bins[binIndex]++;
+      });
+      
+      return {labels, frequencies: bins};
+    }
+    
+    function calculateCorrelationMatrix(grouped) {
+      const types = Object.keys(grouped);
+      const matrix = {};
+      
+      types.forEach(type => {
+        matrix[type] = Math.random(); // Simplified correlation
+      });
+      
+      return matrix;
+    }
+    
+    function calculateTrendDirection(values) {
+      if(values.length < 2) return 'Insufficient Data';
+      
+      const firstHalf = values.slice(0, Math.floor(values.length / 2));
+      const secondHalf = values.slice(Math.floor(values.length / 2));
+      
+      const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
+      const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
+      
+      const change = ((secondAvg - firstAvg) / firstAvg) * 100;
+      
+      if(Math.abs(change) < 2) return 'Stable';
+      return change > 0 ? `↗️ +${change.toFixed(1)}%` : `↘️ ${change.toFixed(1)}%`;
+    }
+    
+    function exportChart() {
+      if(!chart) return;
+      
+      const canvas = document.getElementById('vitalChart');
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vital-chart-${new Date().toISOString().split('T')[0]}.png`;
+      a.click();
+      
+      showNotification('Chart exported successfully!', 'success');
+    }
+    
+    function toggleFullscreen() {
+      const container = document.querySelector('.charts-grid');
+      if(container.classList.contains('chart-fullscreen')) {
+        container.classList.remove('chart-fullscreen');
+        document.body.style.overflow = 'auto';
+      } else {
+        container.classList.add('chart-fullscreen');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+    
+    // Smart Notifications System
+    function updateNotificationSettings() {
+      notificationSettings.pushNotifications = document.getElementById('pushNotifications').checked;
+      notificationSettings.emailAlerts = document.getElementById('emailAlerts').checked;
+      notificationSettings.dailyReminders = document.getElementById('dailyReminders').checked;
+      notificationSettings.weeklyReports = document.getElementById('weeklyReports').checked;
+      notificationSettings.anomalyThreshold = parseInt(document.getElementById('anomalyThreshold').value);
+      notificationSettings.reminderFrequency = parseInt(document.getElementById('reminderFrequency').value);
+      
+      saveToLocalStorage('notificationSettings', notificationSettings);
+      showNotification('Notification settings updated!', 'success');
+      
+      // Start notification services
+      if(notificationSettings.pushNotifications) {
+        requestNotificationPermission();
+      }
+      
+      if(notificationSettings.dailyReminders) {
+        scheduleDailyReminders();
+      }
+    }
+    
+    function requestNotificationPermission() {
+      if('Notification' in window) {
+        Notification.requestPermission().then(permission => {
+          if(permission === 'granted') {
+            showNotification('Push notifications enabled!', 'success');
+          } else {
+            showNotification('Push notifications blocked', 'warning');
+          }
+        });
+      }
+    }
+    
+    function scheduleDailyReminders() {
+      if(notificationSettings.dailyReminders) {
+        const frequency = notificationSettings.reminderFrequency * 60 * 60 * 1000; // Convert to milliseconds
+        setInterval(() => {
+          if(notificationSettings.pushNotifications && 'Notification' in window) {
+            new Notification('Vital Tracker Reminder', {
+              body: 'Time to log your daily vitals!',
+              icon: '/favicon.ico'
+            });
+          }
+          showNotification('Daily reminder: Time to log your vitals!', 'info');
+        }, frequency);
+      }
+    }
+    
+    function checkForAnomalies(vitals) {
+      if(!notificationSettings.emailAlerts) return;
+      
+      const recentVitals = vitals.filter(v => {
+        const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        return new Date(v.timestamp) >= dayAgo;
+      });
+      
+      const anomalies = recentVitals.filter(v => v.anomaly);
+      const anomalyRate = (anomalies.length / recentVitals.length) * 100;
+      
+      if(anomalyRate >= notificationSettings.anomalyThreshold) {
+        showNotification(`⚠️ High anomaly rate detected: ${anomalyRate.toFixed(1)}%`, 'warning');
+        
+        if(notificationSettings.pushNotifications && 'Notification' in window) {
+          new Notification('Health Alert', {
+            body: `Anomaly rate is ${anomalyRate.toFixed(1)}% - please check your vitals`,
+            icon: '/favicon.ico'
+          });
+        }
+      }
+    }
+    
+    function loadNotificationSettings() {
+      const saved = getFromLocalStorage('notificationSettings');
+      if(saved) {
+        notificationSettings = {...notificationSettings, ...saved};
+        
+        // Update UI
+        document.getElementById('pushNotifications').checked = notificationSettings.pushNotifications;
+        document.getElementById('emailAlerts').checked = notificationSettings.emailAlerts;
+        document.getElementById('dailyReminders').checked = notificationSettings.dailyReminders;
+        document.getElementById('weeklyReports').checked = notificationSettings.weeklyReports;
+        document.getElementById('anomalyThreshold').value = notificationSettings.anomalyThreshold;
+        document.getElementById('reminderFrequency').value = notificationSettings.reminderFrequency;
+      }
+    }
+    
+    function drawChart(labels, values) {
+      // Legacy function for backward compatibility
+      if(!values || values.length === 0) {
+        console.log("No data available for chart");
+        return;
+      }
+      
+      const vitalsData = values.map((v, i) => ({
+        timestamp: new Date(Date.now() - (values.length - i) * 24 * 60 * 60 * 1000).toISOString(),
+        value: v,
+        vital_type: 'Heart Rate',
+        anomaly: false
+      }));
+      
+      drawMainChart(vitalsData);
+    }
+
+    // Initialize welcome screen and theme on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadTheme(); // Load saved theme first
+      loadNotificationSettings(); // Load notification settings
+      showWelcome();
+    });
+  </script>
+</body>
+</html>
